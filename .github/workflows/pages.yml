@@ -1,0 +1,47 @@
+name: Landing page
+
+# Publica la landing en GitHub Pages. El artefacto lleva solo lo que la
+# página referencia: index.html, landing.css e images/. No hay demo del
+# juego en este sitio: el botón del hero y el del pie enlazan itch.io.
+#
+# Requiere Settings > Pages > Source = "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v4
+
+      - name: Armar el sitio
+        run: |
+          mkdir -p _site/images
+          cp index.html landing.css _site/
+          cp images/*.jpg _site/images/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
