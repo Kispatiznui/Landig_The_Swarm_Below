@@ -40,25 +40,33 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PAGES_API: https://api.github.com/repos/${{ github.repository }}/pages
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' \
+          get_code=$(curl -s -o get.json -w '%{http_code}' \
             -H "Authorization: Bearer $GH_TOKEN" "$PAGES_API")
 
-          if [ "$code" = "404" ]; then
+          {
+            echo "### Estado de Pages"
+            echo
+            echo "- \`GET /pages\` → HTTP \`$get_code\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$get_code" = "404" ]; then
             echo "Pages no existe todavía: habilitando build_type=workflow"
-            created=$(curl -s -X POST \
+            post_code=$(curl -s -X POST \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github+json" \
               "$PAGES_API" \
               --data '{"build_type":"workflow"}' \
-              -o /dev/null -w '%{http_code}')
-            echo "POST /pages -> $created"
-            if [ "$created" != "201" ] && [ "$created" != "202" ]; then
-              echo "::error::No se pudo habilitar Pages (HTTP $created). Requiere el permiso pages:write; si el repo lo bloquea, activarlo en Settings > Pages."
+              -o post.json -w '%{http_code}')
+            echo "- \`POST /pages\` → HTTP \`$post_code\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Respuesta: \`$(tr -d '\n' < post.json | cut -c1-300)\`" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$post_code" != "201" ] && [ "$post_code" != "202" ]; then
+              echo "::error::No se pudo habilitar Pages (HTTP $post_code). El token del workflow necesita el permiso pages:write; si GitHub lo rechaza, activar Pages en Settings > Pages."
               exit 1
             fi
             sleep 5
           else
-            echo "Pages ya está habilitado (GET /pages -> $code)"
+            echo "- Respuesta: \`$(tr -d '\n' < get.json | cut -c1-300)\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "Pages ya está habilitado (HTTP $get_code)"
           fi
 
       - uses: actions/configure-pages@v4
