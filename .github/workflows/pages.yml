@@ -4,7 +4,11 @@ name: Landing page
 # página referencia: index.html, landing.css e images/. No hay demo del
 # juego en este sitio: el botón del hero y el del pie enlazan itch.io.
 #
-# Requiere Settings > Pages > Source = "GitHub Actions".
+# El paso "Habilitar Pages" crea el sitio la primera vez con build_type
+# workflow, para que el repo quede publicado con el propio push, sin
+# tocar Settings. Si el token del workflow no tiene permiso pages:write,
+# ese paso falla con el código HTTP y queda el camino manual:
+# Settings > Pages > Source = "GitHub Actions".
 
 on:
   push:
@@ -30,6 +34,32 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Habilitar Pages si el repo aún no lo tiene
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PAGES_API: https://api.github.com/repos/${{ github.repository }}/pages
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" "$PAGES_API")
+
+          if [ "$code" = "404" ]; then
+            echo "Pages no existe todavía: habilitando build_type=workflow"
+            created=$(curl -s -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$PAGES_API" \
+              --data '{"build_type":"workflow"}' \
+              -o /dev/null -w '%{http_code}')
+            echo "POST /pages -> $created"
+            if [ "$created" != "201" ] && [ "$created" != "202" ]; then
+              echo "::error::No se pudo habilitar Pages (HTTP $created). Requiere el permiso pages:write; si el repo lo bloquea, activarlo en Settings > Pages."
+              exit 1
+            fi
+            sleep 5
+          else
+            echo "Pages ya está habilitado (GET /pages -> $code)"
+          fi
 
       - uses: actions/configure-pages@v4
 

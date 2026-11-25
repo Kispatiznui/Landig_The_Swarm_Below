@@ -920,6 +920,64 @@ body {
 }
 
 /* =========================================================
+   AVAILABILITY
+========================================================= */
+
+.get {
+    border-top: 1px solid #171b1a;
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 26px;
+
+    list-style: none;
+}
+
+.facts li {
+    min-width: 150px;
+
+    padding: 12px 14px;
+
+    background: #101413;
+    border: 1px solid #1a211f;
+}
+
+.facts span {
+    display: block;
+
+    color: #858b88;
+    font-size: 0.6rem;
+    letter-spacing: 0.15rem;
+}
+
+.facts strong {
+    display: block;
+
+    margin-top: 6px;
+
+    color: #d7d7d2;
+    font-size: 0.95rem;
+    letter-spacing: 0.06rem;
+
+    overflow-wrap: break-word;
+}
+
+.fineNote {
+    max-width: 700px;
+    margin-top: 32px;
+
+    color: #858b88;
+    font-size: 0.9rem;
+
+    overflow-wrap: break-word;
+}
+
+/* =========================================================
    ROADMAP
 ========================================================= */
 
